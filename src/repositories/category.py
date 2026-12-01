@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Any, Optional
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -24,7 +24,7 @@ def get_by_name(db: Session, name: str) -> Optional[Category]:
     return db.scalar(select(Category).where(Category.name == name))
 
 
-def create(db: Session, data: dict) -> Category:
+def create(db: Session, data: dict[str, Any]) -> Category:
     """Crear nueva categoria"""
     # INSERT INTO (name, description) VALUES ('nombre de categoria', 'pequena descripcion')
 
@@ -34,19 +34,23 @@ def create(db: Session, data: dict) -> Category:
     db.add(category)
 
     # Confirmacion de registro en base de datos
-    db.commit()
+    db.flush()
 
     # Retorna categoria creada
     return category
 
 
-def update(db: Session, category: Category, changes: dict) -> Category:
+def update(
+    db: Session,
+    category: Category,
+    changes: dict[str, Any],
+) -> Category:
     """Actualizar categoria"""
 
     # Iterar cambios que vienen del front y hacer el update en base de datos
     for key, value in changes.items():
         setattr(category, key, value)
-    db.commit()
+    db.flush()
     return category
 
 
@@ -54,4 +58,4 @@ def delete(db: Session, category: Category) -> None:
     """Eliminar categoria"""
 
     db.delete(category)
-    db.commit()
+    db.flush()

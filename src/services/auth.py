@@ -7,11 +7,9 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from src.core.config import settings
+from src.core.security import JWT_ALGORITHM
 from src.repositories import user as user_repository
 from src.schemas.user import TokenResponse, UserAuth, UserResponse
-
-#algoritmo que se usa para firmar y verificar el JWT.
-JWT_ALGORITHM = 'HS256'
 
 
 def register_user(db: Session, payload: UserAuth) -> UserResponse:

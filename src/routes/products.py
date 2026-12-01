@@ -1,30 +1,55 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, status
+from sqlalchemy.orm import Session
 
-import src.models.product as db_products
+from src.db.session import get_db
+from src.middlewares.auth import require_admin
+from src.schemas.product import ProductCreate, ProductRead, ProductUpdate
+from src.services import products as product_service
 
-from src.schemas.product import ProductRead, ProductCreate, ProductUpdate
-
-router = APIRouter(tags=['Products'])
-
-
-@router.get('/products')
-def get_products():
-    data = db_products.get_products()
-    if not data:
-        return {}
-    return data
+router = APIRouter(prefix='/products', tags=['Products'])
 
 
-@router.post('/products', response_model=ProductRead)
-def create_product(product: ProductCreate):
-    return db_products.create_product(product.model_dump())
+@router.get('', response_model=list[ProductRead])
+def list_products(db: Session = Depends(get_db)) -> list[ProductRead]:
+    """Lista los productos disponibles."""
+    return product_service.list_products(db)
 
 
-@router.put('/products/{product_id}')
-def update_product(product_id: int, product: ProductUpdate):
-    return db_products.update_product(product_id, product.model_dump(exclude_unset=True))
+@router.post(
+    '',
+    response_model=ProductRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_admin)],
+)
+def create_product(
+    product_data: ProductCreate,
+    db: Session = Depends(get_db),
+) -> ProductRead:
+    """Crea un producto; esta operación requiere rol de administrador."""
+    return product_service.create_product(db, product_data)
 
 
-@router.delete('/products/{product_id}')
-def delete_product(product_id: int):
-    return db_products.delete_product(product_id)
+@router.put(
+    '/{product_id}',
+    response_model=ProductRead,
+    dependencies=[Depends(require_admin)],
+)
+def update_product(
+    product_id: int,
+    product_data: ProductUpdate,
+    db: Session = Depends(get_db),
+) -> ProductRead:
+    """Actualiza los campos enviados de un producto."""
+    return product_service.update_product(db, product_id, product_data)
+
+
+@router.delete(
+    '/{product_id}',
+    dependencies=[Depends(require_admin)],
+)
+def delete_product(
+    product_id: int,
+    db: Session = Depends(get_db),
+) -> dict[str, str]:
+    """Elimina un producto; esta operación requiere rol de administrador."""
+    return product_service.delete_product(db, product_id)
